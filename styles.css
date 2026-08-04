@@ -1,0 +1,103 @@
+:root{
+    --cream:#fff6e8;
+    --ink:#2b1b12;
+    --brown:#6b4423;
+    --brown-dark:#4a2e17;
+    --gold:#f4c430;
+    --red-life:#e0483e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+  html,body{
+    margin:0;padding:0;height:100%;overflow:hidden;
+    background:#1b120a;
+    font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif;
+    touch-action:none;
+  }
+  #wrap{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,#3a2413 0%,#1b120a 70%);
+  }
+  #stage{
+    position:relative;
+    box-shadow:0 0 0 6px var(--brown-dark), 0 0 0 10px var(--gold), 0 20px 60px rgba(0,0,0,.7);
+    border-radius:14px;
+    overflow:hidden;
+  }
+  canvas{display:block;background:#a8e0f7;}
+
+  /* touch controls */
+  #touchControls{
+    position:absolute;bottom:0;left:0;right:0;
+    display:none;
+    justify-content:space-between;
+    padding:12px;
+    pointer-events:none;
+    z-index:5;
+  }
+  #touchControls.active{display:flex;}
+  .tbtn{
+    pointer-events:all;
+    width:62px;height:62px;border-radius:50%;
+    background:rgba(255,246,232,.85);
+    border:3px solid var(--brown-dark);
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;color:var(--ink);
+    box-shadow:0 4px 0 rgba(0,0,0,.3);
+    font-weight:bold;
+  }
+  .tbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3);}
+  #moveBtns{display:flex;gap:12px;align-items:flex-end;}
+  #actionBtns{display:flex;gap:12px;align-items:flex-end;}
+  #shootBtn{width:74px;height:74px;background:rgba(224,72,62,.9);color:#fff;font-size:28px;}
+
+  #overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(20,12,6,.88),rgba(20,12,6,.96));
+    color:var(--cream);text-align:center;z-index:10;padding:20px;
+  }
+  #overlay.hidden{display:none;}
+  #overlay h1{
+    font-family:'Trebuchet MS',sans-serif;
+    font-size:52px;margin:0 0 4px;color:var(--gold);
+    -webkit-text-stroke:3px var(--brown-dark);
+    text-shadow:4px 4px 0 var(--brown-dark), 0 0 30px rgba(244,196,48,.4);
+    letter-spacing:2px;
+  }
+  #overlay .sub{font-size:13px;letter-spacing:3px;color:var(--red-life);margin-bottom:20px;font-weight:bold;}
+  #overlay p.desc{max-width:380px;font-size:14px;line-height:1.5;color:#e8d9c5;margin:0 0 20px;}
+  .bigpoop{font-size:56px;margin-bottom:4px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5));}
+  button.playbtn{
+    font-family:inherit;font-weight:bold;font-size:19px;
+    background:var(--red-life);color:#fff;border:4px solid var(--brown-dark);
+    padding:13px 34px;border-radius:40px;cursor:pointer;
+    box-shadow:0 6px 0 #8a231c;letter-spacing:1px;
+  }
+  button.playbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #8a231c;}
+  #scoreLine{font-size:17px;margin:8px 0 18px;color:var(--gold);font-weight:bold;}
+  #controlsHint{font-size:12px;color:#c9b79c;margin-top:16px;}
+
+  #pauseBtn{
+    position:absolute; bottom:104px; left:50%; transform:translateX(-50%);
+    width:34px;height:34px;border-radius:50%;
+    background:rgba(255,246,232,.55); border:2px solid rgba(74,46,23,.7);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:var(--ink); cursor:pointer; z-index:6;
+    opacity:0.75;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #pauseBtn:active{transform:translateX(-50%) translateY(2px); opacity:1;}
+  #pauseBtn.hidden{display:none;}
+
+  #rotateMsg{
+    display:none;
+    position:fixed;inset:0;z-index:999;
+    background:#1b120a;color:var(--cream);
+    flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:20px;
+  }
+  #rotateMsg .icon{font-size:54px;margin-bottom:14px;animation:rot 1.6s ease-in-out infinite;}
+  #rotateMsg h2{color:var(--gold);margin:0 0 8px;font-size:21px;letter-spacing:1px;}
+  #rotateMsg p{margin:0;font-size:14px;color:#e8d9c5;max-width:280px;}
+  @keyframes rot{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-90deg);}}
+  #rotateMsg.force-show{display:flex;}
+  #wrap.force-hide{display:none;}

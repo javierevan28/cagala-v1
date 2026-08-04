@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CAGALA</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="rotateMsg">
+  <div class="icon">📱</div>
+  <h2>GIRA TU DISPOSITIVO</h2>
+  <p>CAGALA se juega en horizontal. Rota tu teléfono para empezar la partida.</p>
+</div>
+
+<div id="wrap">
+  <audio id="bgMusic" src="Cagala.mp3" loop preload="auto"></audio>
+  <div id="stage">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="overlay">
+      <div id="ovContent"></div>
+    </div>
+
+    <div id="pauseBtn" class="hidden">⏸</div>
+
+    <div id="touchControls">
+      <div id="moveBtns">
+        <div class="tbtn" id="btnLeft">◀</div>
+        <div class="tbtn" id="btnRight">▶</div>
+      </div>
+      <div id="actionBtns">
+        <div class="tbtn" id="shootBtn">💩</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js" defer></script>
+</body>
+</html>
