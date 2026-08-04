@@ -78,42 +78,19 @@ pauseBtnEl.addEventListener('touchstart', ev=>{ ev.preventDefault(); togglePause
 
 function resize(){
   const stage = document.getElementById('stage');
-  const fillScreen = isTouch && window.innerWidth > window.innerHeight;
-  if(fillScreen){
-    // Mobile landscape: cover the whole viewport (crop overflow instead of letterboxing)
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const scale = Math.max(vw / W, vh / H);
-    stage.style.width = vw+'px';
-    stage.style.height = vh+'px';
-    stage.style.borderRadius = '0';
-    stage.style.boxShadow = 'none';
-    cv.style.width = (W*scale)+'px';
-    cv.style.height = (H*scale)+'px';
-    cv.style.position = 'absolute';
-    cv.style.left = '50%';
-    cv.style.top = '50%';
-    cv.style.transform = 'translate(-50%, -50%)';
-  } else {
-    const maxW = window.innerWidth - 20;
-    const maxH = window.innerHeight - 20;
-    const scale = Math.min(maxW / W, maxH / H, 1.6);
-    stage.style.width = (W*scale)+'px';
-    stage.style.height = (H*scale)+'px';
-    stage.style.borderRadius = '';
-    stage.style.boxShadow = '';
-    cv.style.width = (W*scale)+'px';
-    cv.style.height = (H*scale)+'px';
-    cv.style.position = '';
-    cv.style.left = '';
-    cv.style.top = '';
-    cv.style.transform = '';
-  }
+  const maxW = window.innerWidth - 20;
+  const maxH = window.innerHeight - 20;
+  const scale = Math.min(maxW / W, maxH / H, 1.6);
+  stage.style.width = (W*scale)+'px';
+  stage.style.height = (H*scale)+'px';
+  cv.style.width = (W*scale)+'px';
+  cv.style.height = (H*scale)+'px';
 }
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
-if(isTouch) touchControls.classList.add('active');
-
 window.addEventListener('resize', resize);
 resize();
+
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
+if(isTouch) touchControls.classList.add('active');
 
 function checkOrientation(){
   if(!isTouch) return;
@@ -150,6 +127,11 @@ function bindHold(el, onDown, onUp){
 bindHold(document.getElementById('btnLeft'), ()=>moveLeft=true, ()=>moveLeft=false);
 bindHold(document.getElementById('btnRight'), ()=>moveRight=true, ()=>moveRight=false);
 bindHold(document.getElementById('shootBtn'), ()=>fireHeld=true, ()=>fireHeld=false);
+const ultEl = document.getElementById('ultBtn');
+if(ultEl){
+  ultEl.addEventListener('touchstart', ev=>{ev.preventDefault();tryUltimate();});
+  ultEl.addEventListener('mousedown', ()=>tryUltimate());
+}
 overlay.addEventListener('touchstart', ev=>{ if(state!=='playing'){ev.preventDefault();handleStartInput();} },{passive:false});
 overlay.addEventListener('mousedown', ()=>{ if(state!=='playing') handleStartInput(); });
 

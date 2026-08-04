@@ -49,6 +49,7 @@
   #moveBtns{display:flex;gap:12px;align-items:flex-end;}
   #actionBtns{display:flex;gap:12px;align-items:flex-end;}
   #shootBtn{width:74px;height:74px;background:rgba(224,72,62,.9);color:#fff;font-size:28px;}
+  #ultBtn{width:56px;height:56px;background:rgba(139,90,43,.9);color:#fff;font-size:18px;}
 
   #overlay{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
