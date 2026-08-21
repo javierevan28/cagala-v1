@@ -28,7 +28,7 @@ function playSfx(src, volume){
   }catch(e){}
 }
 function playShootSfx(){ playSfx('disparo.mp3', 0.5); }
-function playExplosionSfx(){ playSfx('explosion .mp3', 0.7); }
+function playExplosionSfx(){ playSfx('explosion.mp3', 0.7); }
 bgMusic.addEventListener('error', ()=>{
   const err = bgMusic.error;
   console.warn('CAGALA: no se pudo cargar Cagala.mp3', err ? 'code='+err.code : '');
@@ -296,7 +296,7 @@ function updatePlayer(dt){
   if(player.invuln>0) player.invuln-=dt;
 
   player.cooldown -= dt;
-  const wantsFire = fireHeld || keys['Space'];
+  const wantsFire = (fireHeld || keys['Space']) && canPlayerFire();
   const rate = player.spicy>0 ? player.fireRate*0.55 : player.fireRate;
   if(wantsFire && player.cooldown<=0){
     player.cooldown = rate;
@@ -318,11 +318,20 @@ function firePlayer(){
 }
 function makeBullet(x,y,vy,vx,dmg,spicy){ bullets.push({x,y,vx,vy,dmg,spicy,r:9,rot:0}); }
 
+function canPlayerFire(){
+  if(isBossWave){
+    const boss = enemies.find(e=>e.kind==='boss');
+    return boss ? !boss.entering : true;
+  }
+  return enemies.every(e=>e.entered);
+}
+
 function updateEnemies(dt){
   let divingCount=0;
   for(const e of enemies) if(e.diving) divingCount++;
+  const formationReady = enemies.every(e=> e.kind!=='fly' || e.entered);
   for(const e of enemies){
-    if(e.kind==='fly') updateFly(e,dt,divingCount);
+    if(e.kind==='fly') updateFly(e,dt,divingCount,formationReady);
     else if(e.kind==='boss') updateBoss(e,dt);
   }
   for(const e of enemies){
@@ -331,7 +340,7 @@ function updateEnemies(dt){
   enemies = enemies.filter(e=> !(e.hp<=0));
 }
 
-function updateFly(e,dt,divingCount){
+function updateFly(e,dt,divingCount,formationReady){
   e.wingPhase += dt*18;
   if(!e.entered){
     e.entryDelay -= dt;
@@ -363,7 +372,7 @@ function updateFly(e,dt,divingCount){
     e.x = e.formationX + sway;
     e.y = e.formationY;
     e.shootCd -= dt;
-    if(divingCount<2 && Math.random()<0.0025){
+    if(formationReady && divingCount<2 && Math.random()<0.0025){
       e.diving=true; e.diveT=0; e.diveShotDone=false;
       e.diveDuration = rand(2.2,3.0);
       e.diveStartX=e.x; e.diveStartY=e.y;
