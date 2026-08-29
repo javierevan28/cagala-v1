@@ -89,18 +89,6 @@
   #pauseBtn:active{transform:translateX(-50%) translateY(2px); opacity:1;}
   #pauseBtn.hidden{display:none;}
 
-  #fsBtn{
-    position:absolute; top:10px; left:10px;
-    width:30px;height:30px;border-radius:50%;
-    background:rgba(255,246,232,.55); border:2px solid rgba(74,46,23,.7);
-    display:flex;align-items:center;justify-content:center;
-    font-size:15px;color:var(--ink); cursor:pointer; z-index:6;
-    opacity:0.75;
-    -webkit-tap-highlight-color:transparent;
-  }
-  #fsBtn:active{transform:translateY(2px); opacity:1;}
-  #fsBtn.hidden{display:none;}
-
   #rotateMsg{
     display:none;
     position:fixed;inset:0;z-index:999;
