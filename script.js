@@ -99,7 +99,11 @@ function requestGameFullscreen(){
   if(!isTouch) return;
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
-  if(req){ req.call(el).catch(()=>{ /* el navegador lo bloqueó, seguimos sin fullscreen */ }); }
+  if(!req) return;
+  try{
+    const p = req.call(el);
+    if(p && p.catch) p.catch(()=>{ /* el navegador lo bloqueó, seguimos sin fullscreen */ });
+  }catch(e){ /* algunos navegadores viejos lanzan en vez de rechazar la promesa */ }
 }
 
 function checkOrientation(){
@@ -142,8 +146,8 @@ if(ultEl){
   ultEl.addEventListener('touchstart', ev=>{ev.preventDefault();tryUltimate();});
   ultEl.addEventListener('mousedown', ()=>tryUltimate());
 }
-overlay.addEventListener('touchstart', ev=>{ if(state!=='playing'){ev.preventDefault();handleStartInput();} },{passive:false});
-overlay.addEventListener('mousedown', ()=>{ if(state!=='playing') handleStartInput(); });
+overlay.addEventListener('touchstart', ev=>{ if(state!=='playing'){ ev.preventDefault(); requestGameFullscreen(); handleStartInput(); } },{passive:false});
+overlay.addEventListener('mousedown', ()=>{ if(state!=='playing'){ requestGameFullscreen(); handleStartInput(); } });
 
 /* ============================ STATE ============================ */
 let state='menu';
