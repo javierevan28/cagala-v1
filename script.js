@@ -139,7 +139,7 @@ overlay.addEventListener('mousedown', ()=>{ if(state!=='playing') handleStartInp
 let state='menu';
 let score=0, lives=3, world=1, wave=1, isBossWave=false;
 const WAVES_PER_WORLD=3;
-const MAX_LIVES=5;
+const MAX_LIVES=3;
 
 // jefes disponibles, rotan cada mundo
 const BOSS_TYPES=['beetle','wasp','spider'];
@@ -204,6 +204,8 @@ function checkExtraLife(){
 }
 
 function pickPowerUpType(){
+  // el peso del corazón se calcula para que, EL DÍA QUE CAE UN POWER-UP,
+  // la probabilidad de que sea corazón sea ~10% con 2 vidas y ~65% con 1 vida
   const table=[
     {type:'triple', w:26},
     {type:'spicy', w:26},
@@ -211,7 +213,7 @@ function pickPowerUpType(){
     {type:'laser', w:12},
     {type:'slow', w:12},
     {type:'magnet', w:10},
-    {type:'heart', w: lives<=1 ? 26 : (lives<MAX_LIVES ? 6 : 0)},
+    {type:'heart', w: lives<=1 ? 186 : (lives===2 ? 11 : 0)},
   ];
   const total=table.reduce((s,t)=>s+t.w,0);
   let r=Math.random()*total;
@@ -240,6 +242,7 @@ function buildWave(){
   isBossWave = (wave > WAVES_PER_WORLD);
   if(isBossWave){
     currentModifier='normal';
+    enemySlowT=0; // el poder de "enemigos lentos" no pasa a la pelea de jefe
     spawnBoss();
   } else {
     currentModifier = pickModifier();
@@ -249,6 +252,7 @@ function buildWave(){
 }
 
 function pickModifier(){
+  if(world<=1) return 'normal'; // el mundo 1 siempre es normal, para no golpear tan pronto
   const specialChance = Math.min(0.6, 0.12 + world*0.05);
   if(Math.random()>=specialChance) return 'normal';
   const specials = MODIFIERS.filter(m=>m!=='normal');
@@ -759,7 +763,7 @@ function applyPowerUp(type){
   else if(type==='spicy'){ player.spicy=8; spawnPopup(player.x,player.y-40,'¡PICANTE!','#e0483e'); }
   else if(type==='shield'){ player.shield=Math.min(2,(player.shield||0)+1); spawnPopup(player.x,player.y-40,'¡ESCUDO!','#7ac142'); }
   else if(type==='laser'){ player.laserT=8; spawnPopup(player.x,player.y-40,'¡LÁSER!','#5da8ff'); }
-  else if(type==='slow'){ enemySlowT=120; spawnPopup(player.x,player.y-40,'¡ENEMIGOS LENTOS!','#c9b79c'); }
+  else if(type==='slow'){ enemySlowT=40; spawnPopup(player.x,player.y-40,'¡ENEMIGOS LENTOS!','#c9b79c'); }
   else if(type==='magnet'){ player.magnetT=10; spawnPopup(player.x,player.y-40,'¡IMÁN!','#f4c430'); }
   else if(type==='heart'){ lives=Math.min(MAX_LIVES,lives+1); spawnPopup(player.x,player.y-40,'+1 VIDA','#e0483e'); }
 }
