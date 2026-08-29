@@ -356,13 +356,12 @@ function tryUltimate(){
   if(poopMeter>=POOP_MAX){
     poopMeter=0;
     screenShake(10,0.4);
-    spawnPopup(player.x, player.y-40, '¡PODER CAGADA!', '#f4c430');
-    for(const e of enemies){
-      if(e.kind==='fly') e.hp -= 5;
-      else if(e.kind==='boss'){ e.hp -= 12; spawnPopup(e.x, e.y-20, '-12', '#fff'); }
-    }
-    for(const w of worms) w.hp -= 3;
-    enemyBullets=[];
+    spawnPopup(player.x, player.y-40, '¡MIERDOTA GIGANTE!', '#f4c430');
+    bullets.push({
+      x:player.x, y:player.y-30, vx:0, vy:-320,
+      dmg:20, spicy:false, pierce:true, mega:true,
+      r:48, rot:0, hitSet:new Set(), trailT:0
+    });
     spawnParticles(player.x, player.y-30, '#8b5a2b', 40, 320);
   }
 }
@@ -387,6 +386,8 @@ function update(dt){
   popups = popups.filter(p=>p.life>0);
 
   if(state!=='playing') return;
+
+  if(enemySlowT>0) enemySlowT-=dt;
 
   updatePlayer(dt);
   updateEnemies(dt);
@@ -623,7 +624,13 @@ function updateWorms(dt){
 }
 
 function updateBullets(dt){
-  for(const b of bullets){ b.y += b.vy*dt; b.x += b.vx*dt; b.rot+=dt*6; }
+  for(const b of bullets){
+    b.y += b.vy*dt; b.x += b.vx*dt; b.rot+=dt*6;
+    if(b.mega){
+      b.trailT = (b.trailT||0) - dt;
+      if(b.trailT<=0){ b.trailT=0.03; spawnParticles(b.x,b.y+22,'#6b4423',3,60); }
+    }
+  }
   bullets = bullets.filter(b=>b.y>-30 && b.x>-30 && b.x<W+30);
 
   for(const b of enemyBullets){ b.x+=b.vx*dt; b.y+=b.vy*dt; }
@@ -634,7 +641,7 @@ function updateBullets(dt){
     for(const e of enemies){
       if(e.hp<=0) continue;
       if(b.pierce && b.hitSet.has(e)) continue;
-      const rad = (e.kind==='boss'? 55 : e.r+7);
+      const rad = (e.kind==='boss'? 55 : e.r+7) + (b.mega ? 30 : 0);
       if(dist2(b.x,b.y,e.x,e.y) < rad*rad){
         e.hp -= b.dmg;
         spawnParticles(b.x,b.y,'#5e3a1a',6,120);
@@ -654,7 +661,8 @@ function updateBullets(dt){
       if(b.pierce && b.hitSet.has(w)) continue;
       let segHit=false;
       for(const pt of pts){
-        if(dist2(b.x,b.y,pt.x,pt.y) < (w.segR+7)*(w.segR+7)){
+        const segRad = w.segR+7+(b.mega?30:0);
+        if(dist2(b.x,b.y,pt.x,pt.y) < segRad*segRad){
           if(b.pierce) b.hitSet.add(w); else b.hit=true;
           w.hp--;
           spawnParticles(pt.x,pt.y,'#6b4423',10,140);
@@ -751,7 +759,7 @@ function applyPowerUp(type){
   else if(type==='spicy'){ player.spicy=8; spawnPopup(player.x,player.y-40,'¡PICANTE!','#e0483e'); }
   else if(type==='shield'){ player.shield=Math.min(2,(player.shield||0)+1); spawnPopup(player.x,player.y-40,'¡ESCUDO!','#7ac142'); }
   else if(type==='laser'){ player.laserT=8; spawnPopup(player.x,player.y-40,'¡LÁSER!','#5da8ff'); }
-  else if(type==='slow'){ enemySlowT=5; spawnPopup(player.x,player.y-40,'¡ENEMIGOS LENTOS!','#c9b79c'); }
+  else if(type==='slow'){ enemySlowT=120; spawnPopup(player.x,player.y-40,'¡ENEMIGOS LENTOS!','#c9b79c'); }
   else if(type==='magnet'){ player.magnetT=10; spawnPopup(player.x,player.y-40,'¡IMÁN!','#f4c430'); }
   else if(type==='heart'){ lives=Math.min(MAX_LIVES,lives+1); spawnPopup(player.x,player.y-40,'+1 VIDA','#e0483e'); }
 }
@@ -1276,12 +1284,19 @@ function drawBullets(){
     ctx.save();
     ctx.translate(b.x,b.y);
     ctx.rotate(Math.sin(b.rot)*0.3);
-    if(b.pierce){
+    if(b.mega){
+      ctx.shadowColor='#8b5a2b'; ctx.shadowBlur=28;
+      ctx.font='56px sans-serif';
+      ctx.fillText('💩', 0,0);
+    } else if(b.pierce){
       ctx.shadowColor='#5da8ff'; ctx.shadowBlur=10;
+      ctx.font = b.spicy ? '22px sans-serif' : '18px sans-serif';
+      ctx.fillText('💩', 0,0);
+    } else {
+      ctx.font = b.spicy ? '22px sans-serif' : '18px sans-serif';
+      ctx.fillText('💩', 0,0);
+      if(b.spicy){ ctx.font='11px sans-serif'; ctx.fillText('🌶️', 10,-10); }
     }
-    ctx.font = b.spicy ? '22px sans-serif' : '18px sans-serif';
-    ctx.fillText('💩', 0,0);
-    if(b.spicy){ ctx.font='11px sans-serif'; ctx.fillText('🌶️', 10,-10); }
     ctx.restore();
   }
   for(const b of enemyBullets){
