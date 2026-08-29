@@ -75,6 +75,11 @@ function togglePause(){
 pauseBtnEl.addEventListener('click', togglePause);
 pauseBtnEl.addEventListener('touchstart', ev=>{ ev.preventDefault(); togglePause(); }, {passive:false});
 
+const fsBtnEl = document.getElementById('fsBtn');
+function showFsBtn(){ if(isTouch) fsBtnEl.classList.remove('hidden'); }
+fsBtnEl.addEventListener('click', ()=>requestGameFullscreen());
+fsBtnEl.addEventListener('touchstart', ev=>{ ev.preventDefault(); requestGameFullscreen(); }, {passive:false});
+
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
 if(isTouch) wrapEl.classList.add('touch-controls');
 
@@ -1387,7 +1392,7 @@ function showMenu(){
     <div id="controlsHint">${isTouch? 'Usa los botones para moverte y disparar' : 'Flechas / A-D para moverte · ESPACIO para disparar · E para poder especial'}</div>
   `;
   overlay.classList.remove('hidden');
-  document.getElementById('startBtn').addEventListener('click', ()=>{ requestGameFullscreen(); resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
+  document.getElementById('startBtn').addEventListener('click', ()=>{ requestGameFullscreen(); resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); showFsBtn(); });
 }
 
 function endGame(){
@@ -1402,7 +1407,7 @@ function endGame(){
       <button class="playbtn" id="retryBtn">JUGAR DE NUEVO</button>
     `;
     overlay.classList.remove('hidden');
-    document.getElementById('retryBtn').addEventListener('click', ()=>{ requestGameFullscreen(); resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
+    document.getElementById('retryBtn').addEventListener('click', ()=>{ requestGameFullscreen(); resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); showFsBtn(); });
   }, 900);
 }
 
