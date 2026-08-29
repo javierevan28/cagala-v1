@@ -7,7 +7,6 @@ const ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height;
 const overlay = document.getElementById('overlay');
 const ovContent = document.getElementById('ovContent');
-const touchControls = document.getElementById('touchControls');
 const rotateMsg = document.getElementById('rotateMsg');
 const wrapEl = document.getElementById('wrap');
 const bgMusic = document.getElementById('bgMusic');
@@ -76,9 +75,16 @@ function togglePause(){
 pauseBtnEl.addEventListener('click', togglePause);
 pauseBtnEl.addEventListener('touchstart', ev=>{ ev.preventDefault(); togglePause(); }, {passive:false});
 
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
+if(isTouch) wrapEl.classList.add('touch-controls');
+
+const SIDE_PANEL_W = 78; // debe coincidir con el ancho de .sidePanel en styles.css
 function resize(){
   const stage = document.getElementById('stage');
-  const maxW = window.innerWidth - 20;
+  // en táctil reservamos el ancho de los paneles laterales para que el
+  // canvas NUNCA quede tapado por los controles, aunque sobre espacio café
+  const reserved = isTouch ? (SIDE_PANEL_W+14)*2 : 0;
+  const maxW = window.innerWidth - 20 - reserved;
   const maxH = window.innerHeight - 20;
   const scale = Math.min(maxW / W, maxH / H, 1.6);
   stage.style.width = (W*scale)+'px';
@@ -89,8 +95,12 @@ function resize(){
 window.addEventListener('resize', resize);
 resize();
 
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints>0;
-if(isTouch) touchControls.classList.add('active');
+function requestGameFullscreen(){
+  if(!isTouch) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+  if(req){ req.call(el).catch(()=>{ /* el navegador lo bloqueó, seguimos sin fullscreen */ }); }
+}
 
 function checkOrientation(){
   if(!isTouch) return;
@@ -1367,7 +1377,7 @@ function showMenu(){
     <div id="controlsHint">${isTouch? 'Usa los botones para moverte y disparar' : 'Flechas / A-D para moverte · ESPACIO para disparar · E para poder especial'}</div>
   `;
   overlay.classList.remove('hidden');
-  document.getElementById('startBtn').addEventListener('click', ()=>{ resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
+  document.getElementById('startBtn').addEventListener('click', ()=>{ requestGameFullscreen(); resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
 }
 
 function endGame(){
@@ -1382,7 +1392,7 @@ function endGame(){
       <button class="playbtn" id="retryBtn">JUGAR DE NUEVO</button>
     `;
     overlay.classList.remove('hidden');
-    document.getElementById('retryBtn').addEventListener('click', ()=>{ resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
+    document.getElementById('retryBtn').addEventListener('click', ()=>{ requestGameFullscreen(); resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
   }, 900);
 }
 

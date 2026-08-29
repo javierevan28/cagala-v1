@@ -15,6 +15,13 @@
 
 <div id="wrap">
   <audio id="bgMusic" src="Cagala.mp3" loop preload="auto"></audio>
+
+  <!-- panel de movimiento: vive en el margen izquierdo, fuera del canvas -->
+  <div id="sideLeft" class="sidePanel">
+    <div class="tbtn" id="btnLeft">◀</div>
+    <div class="tbtn" id="btnRight">▶</div>
+  </div>
+
   <div id="stage">
     <canvas id="game" width="960" height="540"></canvas>
 
@@ -23,17 +30,12 @@
     </div>
 
     <div id="pauseBtn" class="hidden">⏸</div>
+  </div>
 
-    <div id="touchControls">
-      <div id="moveBtns">
-        <div class="tbtn" id="btnLeft">◀</div>
-        <div class="tbtn" id="btnRight">▶</div>
-      </div>
-      <div id="actionBtns">
-        <div class="tbtn" id="ultBtn">💥</div>
-        <div class="tbtn" id="shootBtn">💩</div>
-      </div>
-    </div>
+  <!-- panel de ataque: vive en el margen derecho, fuera del canvas -->
+  <div id="sideRight" class="sidePanel">
+    <div class="tbtn" id="ultBtn">💥</div>
+    <div class="tbtn" id="shootBtn">💩</div>
   </div>
 </div>
 

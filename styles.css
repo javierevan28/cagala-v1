@@ -14,7 +14,7 @@
     touch-action:none;
   }
   #wrap{
-    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;
     background:radial-gradient(ellipse at center,#3a2413 0%,#1b120a 70%);
   }
   #stage{
@@ -25,16 +25,18 @@
   }
   canvas{display:block;background:#a8e0f7;}
 
-  /* touch controls */
-  #touchControls{
-    position:absolute;bottom:0;left:0;right:0;
+  /* paneles de controles: viven en los márgenes cafés, fuera del canvas */
+  .sidePanel{
     display:none;
-    justify-content:space-between;
-    padding:12px;
-    pointer-events:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    width:78px;
+    flex:0 0 78px;
     z-index:5;
   }
-  #touchControls.active{display:flex;}
+  #wrap.touch-controls .sidePanel{ display:flex; }
   .tbtn{
     pointer-events:all;
     width:62px;height:62px;border-radius:50%;
@@ -46,8 +48,6 @@
     font-weight:bold;
   }
   .tbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3);}
-  #moveBtns{display:flex;gap:12px;align-items:flex-end;}
-  #actionBtns{display:flex;gap:12px;align-items:flex-end;}
   #shootBtn{width:74px;height:74px;background:rgba(224,72,62,.9);color:#fff;font-size:28px;}
   #ultBtn{width:56px;height:56px;background:rgba(139,90,43,.9);color:#fff;font-size:18px;}
 
