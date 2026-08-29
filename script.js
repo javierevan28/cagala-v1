@@ -139,6 +139,29 @@ overlay.addEventListener('mousedown', ()=>{ if(state!=='playing') handleStartInp
 let state='menu';
 let score=0, lives=3, world=1, wave=1, isBossWave=false;
 const WAVES_PER_WORLD=3;
+const MAX_LIVES=5;
+
+// jefes disponibles, rotan cada mundo
+const BOSS_TYPES=['beetle','wasp','spider'];
+const BOSS_NAMES={beetle:'EL ESCARABAJO GIGANTE', wasp:'LA AVISPA REINA', spider:'LA ARAÑA'};
+
+// combo / racha de puntaje
+let comboCount=0, comboTimer=0;
+const COMBO_WINDOW=1.8;
+
+// vida extra por puntaje
+let nextLifeScore=20000;
+const LIFE_SCORE_STEP=20000;
+
+// bonus de oleada perfecta (sin recibir daño)
+let waveHitTaken=false;
+
+// modificador aleatorio de la oleada actual
+let currentModifier='normal';
+const MODIFIERS=['normal','veloz','doble','blindado'];
+
+// campo de enlentecimiento sobre TODOS los enemigos (power-up "lento")
+let enemySlowT=0;
 
 let player=null, bullets=[], enemies=[], enemyBullets=[], powerUps=[], particles=[], popups=[], worms=[];
 let poopMeter=0;
@@ -148,13 +171,63 @@ let shakeTime=0, shakeMag=0;
 let hitFlash=0;
 let wormTimer=3;
 
+function difficultyFactor(){
+  // sube gradualmente con el mundo, tope en x1.7
+  return Math.min(1.7, 1 + (world-1)*0.09);
+}
+
+function comboMultiplier(n){
+  if(n>=10) return 4;
+  if(n>=6) return 3;
+  if(n>=3) return 2;
+  return 1;
+}
+
+function awardKillScore(basePts, x, y){
+  comboCount++; comboTimer=COMBO_WINDOW;
+  const mult=comboMultiplier(comboCount);
+  const pts=Math.round(basePts*mult);
+  score+=pts;
+  spawnPopup(x,y-10, '+'+pts+(mult>1?' x'+mult:''), mult>1?'#5da8ff':'#fff8e0');
+  checkExtraLife();
+}
+
+function checkExtraLife(){
+  while(score>=nextLifeScore){
+    if(lives<MAX_LIVES){
+      lives++;
+      spawnPopup(player? player.x:W/2, player? player.y-60:80, '¡1UP!', '#f4c430');
+      screenShake(6,0.3);
+    }
+    nextLifeScore+=LIFE_SCORE_STEP;
+  }
+}
+
+function pickPowerUpType(){
+  const table=[
+    {type:'triple', w:26},
+    {type:'spicy', w:26},
+    {type:'shield', w:14},
+    {type:'laser', w:12},
+    {type:'slow', w:12},
+    {type:'magnet', w:10},
+    {type:'heart', w: lives<=1 ? 26 : (lives<MAX_LIVES ? 6 : 0)},
+  ];
+  const total=table.reduce((s,t)=>s+t.w,0);
+  let r=Math.random()*total;
+  for(const t of table){ if(r<t.w) return t.type; r-=t.w; }
+  return 'triple';
+}
+
 function rand(a,b){return a+Math.random()*(b-a);}
 function dist2(x1,y1,x2,y2){const dx=x1-x2,dy=y1-y2;return dx*dx+dy*dy;}
 
 function resetGame(){
   score=0; lives=3; world=1; wave=1; poopMeter=0;
+  nextLifeScore=LIFE_SCORE_STEP; comboCount=0; comboTimer=0; enemySlowT=0;
   player = { x:W/2, y:H-70, w:34, h:30, speed:280, cooldown:0, fireRate:0.28,
-    triple:0, spicy:0, invuln:0, dead:false, legPhase:0 };
+    triple:0, spicy:0, invuln:0, dead:false, legPhase:0,
+    shield:0, laserT:0, magnetT:0, webSlowT:0 };
   bullets=[]; enemies=[]; enemyBullets=[]; powerUps=[]; particles=[]; popups=[]; worms=[];
   buildWave();
 }
@@ -163,9 +236,29 @@ function buildWave(){
   enemies=[]; enemyBullets=[]; bullets=[]; powerUps=[]; worms=[];
   waveTransitionTimer=0;
   wormTimer = rand(3,5);
+  waveHitTaken=false;
   isBossWave = (wave > WAVES_PER_WORLD);
-  if(isBossWave) spawnBoss();
-  else spawnFormation();
+  if(isBossWave){
+    currentModifier='normal';
+    spawnBoss();
+  } else {
+    currentModifier = pickModifier();
+    spawnFormation();
+    if(currentModifier!=='normal') announceModifier(currentModifier);
+  }
+}
+
+function pickModifier(){
+  const specialChance = Math.min(0.6, 0.12 + world*0.05);
+  if(Math.random()>=specialChance) return 'normal';
+  const specials = MODIFIERS.filter(m=>m!=='normal');
+  return specials[Math.floor(Math.random()*specials.length)];
+}
+
+function announceModifier(mod){
+  const labels = { veloz:'¡OLEADA VELOZ!', doble:'¡DISPARO DOBLE!', blindado:'¡OLEADA BLINDADA!' };
+  const colors = { veloz:'#5da8ff', doble:'#e0483e', blindado:'#c9b79c' };
+  spawnPopup(W/2, 100, labels[mod]||'', colors[mod]||'#fff8e0');
 }
 
 function spawnFormation(){
@@ -176,12 +269,14 @@ function spawnFormation(){
   const startY = 50;
   const spacingY = 40;
   const types = ['fly1','fly2','fly3'];
+  const armored = currentModifier==='blindado';
   for(let r=0;r<rows;r++){
     for(let c=0;c<cols;c++){
       const fx = startX + c*spacingX;
       const fy = startY + r*spacingY;
       const type = types[Math.min(r, types.length-1)];
-      const hp = type==='fly3' ? 2 : 1;
+      let hp = type==='fly3' ? 2 : 1;
+      if(armored) hp+=1;
       const entryDelay = (r*cols + c)*0.06;
       enemies.push({
         kind:'fly', type, hp, maxHp:hp,
@@ -191,18 +286,37 @@ function spawnFormation(){
         diving:false, diveT:0,
         wingPhase:Math.random()*10,
         r:14,
-        shootCd: 1+Math.random()*2
+        shootCd: (1+Math.random()*2)/difficultyFactor()
       });
     }
   }
 }
 
 function spawnBoss(){
-  enemies.push({
-    kind:'boss', x:W/2, y:-120, targetY:120, w:120, h:90,
-    hp: 40 + (world-1)*20, maxHp: 40 + (world-1)*20,
-    dir:1, speed:70, shootCd:1.4, phase:0, entering:true, legPhase:0
-  });
+  const type = BOSS_TYPES[(world-1)%BOSS_TYPES.length];
+  const baseHp = Math.round((40 + (world-1)*20) * (1+(world-1)*0.03));
+  const e = {
+    kind:'boss', type, x:W/2, y:-120, targetY:120, w:120, h:90,
+    hp: baseHp, maxHp: baseHp,
+    dir:1, speed:70, shootCd:1.4, phase:1, entering:true, legPhase:0
+  };
+  if(type==='wasp'){ e.targetY=110; e.speed=110; e.zigT=0; e.summonCd=rand(4,5.5); }
+  if(type==='spider'){ e.targetY=130; e.speed=50; e.webCd=rand(2.5,3.5); e.swayT=0; }
+  enemies.push(e);
+}
+
+function summonBees(e){
+  for(let i=0;i<2;i++){
+    const side = i===0?-1:1;
+    enemies.push({
+      kind:'fly', type:'fly2', hp:1, maxHp:1,
+      formationX:e.x+side*70, formationY:e.y+90,
+      x:e.x+side*70, y:e.y+50,
+      entryT:0, entryDelay:0, entered:true,
+      diving:false, diveT:0, wingPhase:Math.random()*10, r:14,
+      shootCd:(1+Math.random()*2)/difficultyFactor()
+    });
+  }
 }
 
 function spawnWorm(side){
@@ -286,14 +400,18 @@ function updatePlayer(dt){
   if(player.dead) return;
   const left = keys['ArrowLeft']||keys['KeyA']||moveLeft;
   const right = keys['ArrowRight']||keys['KeyD']||moveRight;
-  if(left) player.x -= player.speed*dt;
-  if(right) player.x += player.speed*dt;
+  const spd = player.speed * (player.webSlowT>0 ? 0.45 : 1);
+  if(left) player.x -= spd*dt;
+  if(right) player.x += spd*dt;
   player.x = Math.max(28, Math.min(W-28, player.x));
   player.legPhase += dt*(left||right?14:0);
 
   if(player.triple>0) player.triple-=dt;
   if(player.spicy>0) player.spicy-=dt;
   if(player.invuln>0) player.invuln-=dt;
+  if(player.laserT>0) player.laserT-=dt;
+  if(player.magnetT>0) player.magnetT-=dt;
+  if(player.webSlowT>0) player.webSlowT-=dt;
 
   player.cooldown -= dt;
   const wantsFire = (fireHeld || keys['Space']) && canPlayerFire();
@@ -308,15 +426,18 @@ function firePlayer(){
   playShootSfx();
   const dmg = player.spicy>0 ? 2 : 1;
   const spicy = player.spicy>0;
+  const pierce = player.laserT>0;
   if(player.triple>0){
-    makeBullet(player.x, player.y-24, -520, -30, dmg, spicy);
-    makeBullet(player.x, player.y-24, -520, 0, dmg, spicy);
-    makeBullet(player.x, player.y-24, -520, 30, dmg, spicy);
+    makeBullet(player.x, player.y-24, -520, -30, dmg, spicy, pierce);
+    makeBullet(player.x, player.y-24, -520, 0, dmg, spicy, pierce);
+    makeBullet(player.x, player.y-24, -520, 30, dmg, spicy, pierce);
   } else {
-    makeBullet(player.x, player.y-24, -560, 0, dmg, spicy);
+    makeBullet(player.x, player.y-24, -560, 0, dmg, spicy, pierce);
   }
 }
-function makeBullet(x,y,vy,vx,dmg,spicy){ bullets.push({x,y,vx,vy,dmg,spicy,r:9,rot:0}); }
+function makeBullet(x,y,vy,vx,dmg,spicy,pierce){
+  bullets.push({x,y,vx,vy,dmg,spicy,pierce,r:9,rot:0, hitSet: pierce ? new Set() : null});
+}
 
 function canPlayerFire(){
   if(isBossWave){
@@ -327,12 +448,13 @@ function canPlayerFire(){
 }
 
 function updateEnemies(dt){
+  const edt = enemySlowT>0 ? dt*0.35 : dt;
   let divingCount=0;
   for(const e of enemies) if(e.diving) divingCount++;
   const formationReady = enemies.every(e=> e.kind!=='fly' || e.entered);
   for(const e of enemies){
-    if(e.kind==='fly') updateFly(e,dt,divingCount,formationReady);
-    else if(e.kind==='boss') updateBoss(e,dt);
+    if(e.kind==='fly') updateFly(e,dt,edt,divingCount,formationReady);
+    else if(e.kind==='boss') updateBoss(e,edt);
   }
   for(const e of enemies){
     if(e.hp<=0 && !e.exploded){ e.exploded=true; onEnemyKilled(e); }
@@ -340,21 +462,21 @@ function updateEnemies(dt){
   enemies = enemies.filter(e=> !(e.hp<=0));
 }
 
-function updateFly(e,dt,divingCount,formationReady){
+function updateFly(e,dt,edt,divingCount,formationReady){
   e.wingPhase += dt*18;
   if(!e.entered){
-    e.entryDelay -= dt;
+    e.entryDelay -= edt;
     if(e.entryDelay<=0){
       const dx=e.formationX-e.x, dy=e.formationY-e.y;
       const d=Math.sqrt(dx*dx+dy*dy);
       const spd=260;
       if(d<6){ e.x=e.formationX; e.y=e.formationY; e.entered=true; }
-      else { e.x+=dx/d*spd*dt; e.y+=dy/d*spd*dt; }
+      else { e.x+=dx/d*spd*edt; e.y+=dy/d*spd*edt; }
     }
     return;
   }
   if(e.diving){
-    e.diveT += dt/e.diveDuration;
+    e.diveT += edt/e.diveDuration;
     if(e.diveT>=1){ e.diving=false; e.x=e.formationX; e.y=e.formationY; }
     else {
       const t=e.diveT;
@@ -365,16 +487,21 @@ function updateFly(e,dt,divingCount,formationReady){
       const u=1-t;
       e.x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x;
       e.y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y;
-      if(!e.diveShotDone && t>0.42){ e.diveShotDone=true; fireEnemyShot(e); }
+      if(!e.diveShotDone && t>0.42){
+        e.diveShotDone=true;
+        fireEnemyShot(e);
+        if(currentModifier==='doble') fireEnemyShot(e, 0.28);
+      }
     }
   } else {
     const sway = Math.sin((performance.now()/1000) + e.formationX*0.05) * 10;
     e.x = e.formationX + sway;
     e.y = e.formationY;
-    e.shootCd -= dt;
-    if(formationReady && divingCount<2 && Math.random()<0.0025){
+    e.shootCd -= edt;
+    const diveChance = 0.0025*difficultyFactor();
+    if(formationReady && divingCount<2 && Math.random()<diveChance){
       e.diving=true; e.diveT=0; e.diveShotDone=false;
-      e.diveDuration = rand(2.2,3.0);
+      e.diveDuration = rand(2.2,3.0)/(currentModifier==='veloz'?1.5:1);
       e.diveStartX=e.x; e.diveStartY=e.y;
       e.diveCP1X = e.x + rand(-90,90); e.diveCP1Y = H*0.35;
       e.diveCP2X = player.x + rand(-60,60); e.diveCP2Y = H*0.82;
@@ -382,11 +509,16 @@ function updateFly(e,dt,divingCount,formationReady){
   }
 }
 
-function fireEnemyShot(e){
+function fireEnemyShot(e, spreadOffset){
   const dx=player.x-e.x, dy=player.y-e.y;
   const d=Math.sqrt(dx*dx+dy*dy)||1;
   const spd=220;
-  enemyBullets.push({x:e.x,y:e.y,vx:dx/d*spd, vy:dy/d*spd, r:7});
+  let vx=dx/d*spd, vy=dy/d*spd;
+  if(spreadOffset){
+    const ang = Math.atan2(dy,dx)+spreadOffset;
+    vx=Math.cos(ang)*spd; vy=Math.sin(ang)*spd;
+  }
+  enemyBullets.push({x:e.x,y:e.y,vx,vy,r:7});
 }
 
 function updateBoss(e,dt){
@@ -396,34 +528,84 @@ function updateBoss(e,dt){
     if(e.y>=e.targetY){ e.y=e.targetY; e.entering=false; }
     return;
   }
+  e.phase = e.hp<=e.maxHp*0.5 ? 2 : 1;
+  if(e.type==='wasp') updateWaspBoss(e,dt);
+  else if(e.type==='spider') updateSpiderBoss(e,dt);
+  else updateBeetleBoss(e,dt);
+}
+
+function updateBeetleBoss(e,dt){
   e.x += e.dir*e.speed*dt;
   if(e.x<70){e.x=70;e.dir=1;}
   if(e.x>W-70){e.x=W-70;e.dir=-1;}
+  if(e.phase===2 && e.speed<130) e.speed=130;
   e.shootCd -= dt;
   if(e.shootCd<=0){
-    e.shootCd = rand(0.9,1.4);
-    const n=3;
+    const n = e.phase===2 ? 4 : 3;
+    e.shootCd = (e.phase===2 ? rand(0.6,0.9) : rand(0.9,1.4)) / difficultyFactor();
     for(let i=0;i<n;i++){
-      const spread=(i-(n-1)/2)*0.35;
+      const spread=(i-(n-1)/2)*0.32;
       const dx=player.x-e.x, dy=player.y-e.y;
       const ang=Math.atan2(dy,dx)+spread;
-      enemyBullets.push({x:e.x,y:e.y+30,vx:Math.cos(ang)*200,vy:Math.sin(ang)*200,r:8});
+      const spd = e.phase===2?230:200;
+      enemyBullets.push({x:e.x,y:e.y+30,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:8});
     }
+  }
+}
+
+function updateWaspBoss(e,dt){
+  e.zigT=(e.zigT||0)+dt;
+  e.x = W/2 + Math.sin(e.zigT*1.6)*(W/2-90);
+  e.y = e.targetY + Math.sin(e.zigT*2.4)*14;
+  e.summonCd -= dt;
+  if(e.summonCd<=0){
+    summonBees(e);
+    e.summonCd = (e.phase===2 ? rand(2.2,3.2) : rand(4,5.5)) / difficultyFactor();
+  }
+  if(e.phase===2){
+    e.shootCd -= dt;
+    if(e.shootCd<=0){
+      e.shootCd = rand(1.0,1.5);
+      const dx=player.x-e.x, dy=player.y-e.y; const d=Math.sqrt(dx*dx+dy*dy)||1;
+      enemyBullets.push({x:e.x,y:e.y+20,vx:dx/d*210,vy:dy/d*210,r:7});
+    }
+  }
+}
+
+function updateSpiderBoss(e,dt){
+  e.swayT=(e.swayT||0)+dt;
+  e.x = W/2 + Math.sin(e.swayT*0.8)*60;
+  e.shootCd -= dt;
+  e.webCd -= dt;
+  if(e.shootCd<=0){
+    e.shootCd = (e.phase===2 ? rand(0.8,1.1) : rand(1.2,1.7)) / difficultyFactor();
+    const dx=player.x-e.x, dy=player.y-e.y; const d=Math.sqrt(dx*dx+dy*dy)||1;
+    enemyBullets.push({x:e.x,y:e.y+30,vx:dx/d*190,vy:dy/d*190,r:7});
+  }
+  if(e.webCd<=0){
+    e.webCd = e.phase===2 ? rand(2.0,2.8) : rand(3.0,4.0);
+    const dx=player.x-e.x, dy=player.y-e.y; const d=Math.sqrt(dx*dx+dy*dy)||1;
+    enemyBullets.push({x:e.x,y:e.y+30,vx:dx/d*150,vy:dy/d*150,r:9,web:true});
   }
 }
 
 function onEnemyKilled(e){
   playExplosionSfx();
-  const pts = e.kind==='boss' ? 500 : (e.type==='fly3'?30:15);
-  score += pts;
-  poopMeter = Math.min(POOP_MAX, poopMeter + (e.kind==='boss'?0:6));
+  const basePts = e.kind==='boss' ? 500 : (e.type==='fly3'?30:15);
   spawnParticles(e.x,e.y, e.kind==='boss'?'#6b4423':'#3a3a3a', e.kind==='boss'?60:14, e.kind==='boss'?260:160);
-  spawnPopup(e.x,e.y-10,'+'+pts, '#fff8e0');
+  poopMeter = Math.min(POOP_MAX, poopMeter + (e.kind==='boss'?0:6));
   if(e.kind==='boss'){
+    score += basePts;
+    spawnPopup(e.x,e.y-10,'+'+basePts, '#fff8e0');
+    checkExtraLife();
     screenShake(14,0.6);
     spawnPopup(e.x, e.y-50, '¡DERROTADO!', '#f4c430');
-  } else if(Math.random()<0.11){
-    powerUps.push({x:e.x,y:e.y, vy:90, type: Math.random()<0.5?'triple':'spicy'});
+  } else {
+    awardKillScore(basePts, e.x, e.y);
+    const dropChance = lives<=1 ? 0.16 : 0.11;
+    if(Math.random()<dropChance){
+      powerUps.push({x:e.x,y:e.y, vy:90, type: pickPowerUpType()});
+    }
   }
 }
 
@@ -451,13 +633,13 @@ function updateBullets(dt){
   for(const b of bullets){
     for(const e of enemies){
       if(e.hp<=0) continue;
+      if(b.pierce && b.hitSet.has(e)) continue;
       const rad = (e.kind==='boss'? 55 : e.r+7);
       if(dist2(b.x,b.y,e.x,e.y) < rad*rad){
         e.hp -= b.dmg;
-        b.hit=true;
         spawnParticles(b.x,b.y,'#5e3a1a',6,120);
         if(e.kind==='boss') spawnPopup(e.x,e.y-40,'-'+b.dmg,'#ffe08a');
-        break;
+        if(b.pierce){ b.hitSet.add(e); } else { b.hit=true; break; }
       }
     }
   }
@@ -468,25 +650,29 @@ function updateBullets(dt){
     if(w.hp<=0) continue;
     const pts = wormSegPositions(w);
     for(const b of bullets){
-      if(b.hit) continue;
+      if(!b.pierce && b.hit) continue;
+      if(b.pierce && b.hitSet.has(w)) continue;
+      let segHit=false;
       for(const pt of pts){
         if(dist2(b.x,b.y,pt.x,pt.y) < (w.segR+7)*(w.segR+7)){
-          b.hit=true; w.hp--;
+          if(b.pierce) b.hitSet.add(w); else b.hit=true;
+          w.hp--;
           spawnParticles(pt.x,pt.y,'#6b4423',10,140);
           if(w.hp<=0 && !w.exploded){
-            w.exploded=true; score+=100;
+            w.exploded=true;
             playExplosionSfx();
             poopMeter=Math.min(POOP_MAX,poopMeter+10);
-            spawnPopup(pt.x,pt.y-10,'+100','#fff8e0');
+            awardKillScore(100, pt.x, pt.y);
             spawnParticles(pt.x,pt.y,'#4a2e17',40,260);
             screenShake(6,0.3);
           } else {
             spawnPopup(pt.x,pt.y-10,'-1','#ffe08a');
           }
+          segHit=true;
           break;
         }
       }
-      if(b.hit) break;
+      if(segHit && !b.pierce) break;
     }
   }
   bullets = bullets.filter(b=>!b.hit);
@@ -494,7 +680,12 @@ function updateBullets(dt){
   // enemy bullets / flies / worms vs player
   if(player.invuln<=0 && !player.dead){
     for(const b of enemyBullets){
-      if(dist2(b.x,b.y,player.x,player.y-14) < 28*28){ b.hit=true; hitPlayer(); break; }
+      if(dist2(b.x,b.y,player.x,player.y-14) < 28*28){
+        b.hit=true;
+        if(b.web) player.webSlowT=2.5;
+        hitPlayer();
+        break;
+      }
     }
     enemyBullets = enemyBullets.filter(b=>!b.hit);
 
@@ -517,8 +708,18 @@ function updateBullets(dt){
 }
 
 function hitPlayer(){
+  if(player.shield>0){
+    player.shield--;
+    player.invuln=0.8;
+    spawnPopup(player.x,player.y-40,'¡ESCUDO ROTO!','#7ac142');
+    spawnParticles(player.x,player.y-14,'#7ac142',16,180);
+    screenShake(4,0.2);
+    return;
+  }
   lives--;
-  player.invuln=1.6;
+  waveHitTaken=true;
+  comboCount=0; comboTimer=0;
+  player.invuln = lives<=1 ? 2.2 : 1.6;
   screenShake(8,0.35);
   hitFlash=0.35;
   spawnParticles(player.x,player.y-14,'#e0483e',20,220);
@@ -526,12 +727,18 @@ function hitPlayer(){
 }
 
 function updatePowerUps(dt){
-  for(const p of powerUps){ p.y+=p.vy*dt; }
+  for(const p of powerUps){
+    if(player.magnetT>0 && dist2(p.x,p.y,player.x,player.y)<160*160){
+      const dx=player.x-p.x, dy=player.y-p.y; const d=Math.sqrt(dx*dx+dy*dy)||1;
+      p.x += dx/d*260*dt; p.y += dy/d*260*dt;
+    } else {
+      p.y += p.vy*dt;
+    }
+  }
   powerUps = powerUps.filter(p=>{
     if(p.y>H+20) return false;
     if(dist2(p.x,p.y,player.x,player.y-10) < 30*30){
-      if(p.type==='triple'){ player.triple=9; spawnPopup(player.x,player.y-40,'¡TRIPLE!','#5da8ff'); }
-      else { player.spicy=8; spawnPopup(player.x,player.y-40,'¡PICANTE!','#e0483e'); }
+      applyPowerUp(p.type);
       spawnParticles(p.x,p.y,'#f4c430',16,150);
       return false;
     }
@@ -539,13 +746,33 @@ function updatePowerUps(dt){
   });
 }
 
+function applyPowerUp(type){
+  if(type==='triple'){ player.triple=9; spawnPopup(player.x,player.y-40,'¡TRIPLE!','#5da8ff'); }
+  else if(type==='spicy'){ player.spicy=8; spawnPopup(player.x,player.y-40,'¡PICANTE!','#e0483e'); }
+  else if(type==='shield'){ player.shield=Math.min(2,(player.shield||0)+1); spawnPopup(player.x,player.y-40,'¡ESCUDO!','#7ac142'); }
+  else if(type==='laser'){ player.laserT=8; spawnPopup(player.x,player.y-40,'¡LÁSER!','#5da8ff'); }
+  else if(type==='slow'){ enemySlowT=5; spawnPopup(player.x,player.y-40,'¡ENEMIGOS LENTOS!','#c9b79c'); }
+  else if(type==='magnet'){ player.magnetT=10; spawnPopup(player.x,player.y-40,'¡IMÁN!','#f4c430'); }
+  else if(type==='heart'){ lives=Math.min(MAX_LIVES,lives+1); spawnPopup(player.x,player.y-40,'+1 VIDA','#e0483e'); }
+}
+
 function checkWaveClear(dt){
+  if(comboTimer>0){ comboTimer-=dt; if(comboTimer<=0) comboCount=0; }
   if(enemies.length===0){
     waveTransitionTimer += dt;
     if(waveTransitionTimer>1.0){
       if(isBossWave){
-        showDemoComplete();
+        const defeatedName = BOSS_NAMES[BOSS_TYPES[(world-1)%BOSS_TYPES.length]];
+        spawnPopup(W/2, H/2-40, '¡MUNDO '+world+' SUPERADO!', '#f4c430');
+        world++; wave=1;
+        buildWave();
         return;
+      }
+      if(!waveHitTaken){
+        const bonus = 200*world;
+        score += bonus;
+        spawnPopup(W/2, 90, '¡OLEADA PERFECTA! +'+bonus, '#7ac142');
+        checkExtraLife();
       }
       wave++;
       buildWave();
@@ -701,11 +928,19 @@ function drawHUD(){
   ctx.strokeText(scoreStr,10,8); ctx.fillText(scoreStr,10,8);
 
   let hx=10;
-  for(let i=0;i<3;i++){
-    ctx.fillStyle = i<lives ? '#e0483e' : 'rgba(255,255,255,0.35)';
+  for(let i=0;i<MAX_LIVES;i++){
+    ctx.fillStyle = i<lives ? '#e0483e' : 'rgba(255,255,255,0.25)';
     ctx.font='20px sans-serif';
     ctx.fillText('❤', hx, 32);
     hx+=24;
+  }
+
+  if(comboCount>=3){
+    const mult=comboMultiplier(comboCount);
+    ctx.font='bold 14px Trebuchet MS'; ctx.fillStyle='#5da8ff';
+    ctx.strokeStyle='#2b1b12'; ctx.lineWidth=3;
+    ctx.strokeText('COMBO x'+mult, 10, 56);
+    ctx.fillText('COMBO x'+mult, 10, 56);
   }
 
   ctx.font='bold 20px Trebuchet MS, sans-serif';
@@ -735,9 +970,18 @@ function drawHUD(){
     ctx.fillStyle= hp>0.4?'#7ac142':'#e0483e';
     roundRect(bbx,bby,bw*hp,bh,6); ctx.fill();
     ctx.font='bold 11px Trebuchet MS'; ctx.fillStyle='#fff8e0'; ctx.textAlign='center';
-    ctx.fillText('EL ESCARABAJO GIGANTE', W/2, bby-14);
+    ctx.fillText(BOSS_NAMES[boss.type]||'JEFE', W/2, bby-14);
     ctx.textAlign='left';
   }
+
+  // iconos de power-ups activos
+  let ix=W-14, iy=32;
+  ctx.font='16px sans-serif'; ctx.textAlign='right';
+  if(player.shield>0){ ctx.fillText('🍃x'+player.shield, ix, iy); iy+=20; }
+  if(player.laserT>0){ ctx.fillText('⚡'+Math.ceil(player.laserT)+'s', ix, iy); iy+=20; }
+  if(player.magnetT>0){ ctx.fillText('🧲'+Math.ceil(player.magnetT)+'s', ix, iy); iy+=20; }
+  if(enemySlowT>0){ ctx.fillText('🐌'+Math.ceil(enemySlowT)+'s', ix, iy); iy+=20; }
+  ctx.textAlign='left';
   ctx.restore();
 }
 
@@ -798,6 +1042,11 @@ function drawPlayer(){
 
   if(player.spicy>0){ ctx.font='16px sans-serif'; ctx.fillText('🌶️',-30,-6); }
   if(player.triple>0){ ctx.font='bold 12px Trebuchet MS'; ctx.fillStyle='#5da8ff'; ctx.fillText('x3', 18,-32); }
+  if(player.shield>0){
+    ctx.strokeStyle='rgba(122,193,66,0.8)'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(0,0,30,0,Math.PI*2); ctx.stroke();
+  }
+  if(player.webSlowT>0){ ctx.font='14px sans-serif'; ctx.fillText('🕸️',24,10); }
   ctx.restore();
 }
 
@@ -867,6 +1116,76 @@ function drawFly(e){
 }
 
 function drawBoss(e){
+  if(e.type==='wasp') drawWaspBoss(e);
+  else if(e.type==='spider') drawSpiderBoss(e);
+  else drawBeetleBoss(e);
+}
+
+function drawWaspBoss(e){
+  ctx.save();
+  ctx.translate(e.x,e.y);
+  const OUT='#150c06';
+  const flap=Math.sin(e.legPhase*2)*0.5;
+  ctx.fillStyle='rgba(225,240,255,0.6)'; ctx.strokeStyle='rgba(255,255,255,0.8)'; ctx.lineWidth=1.5;
+  ctx.save(); ctx.rotate(flap*0.4);
+  ctx.beginPath(); ctx.ellipse(-40,-10,30,14,0.3,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.rotate(-flap*0.4);
+  ctx.beginPath(); ctx.ellipse(40,-10,30,14,-0.3,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='#241a10';
+  ctx.beginPath(); ctx.ellipse(0,20,34,26,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f6c62e';
+  for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.ellipse(0,20+i*14,30-Math.abs(i)*6,7,0,0,Math.PI*2); ctx.fill(); }
+  ctx.lineWidth=4; ctx.strokeStyle=OUT; ctx.beginPath(); ctx.ellipse(0,20,34,26,0,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#f6c62e';
+  ctx.beginPath(); ctx.ellipse(0,-14,26,22,0,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth=3.5; ctx.strokeStyle=OUT; ctx.stroke();
+  ctx.fillStyle='#d4241c';
+  ctx.beginPath(); ctx.ellipse(-11,-18,7,9,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(11,-18,7,9,0,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=OUT; ctx.stroke();
+  ctx.fillStyle='#f4c430';
+  ctx.beginPath(); ctx.moveTo(-14,-34); ctx.lineTo(0,-48); ctx.lineTo(14,-34); ctx.closePath(); ctx.fill();
+  ctx.lineWidth=2.5; ctx.strokeStyle=OUT; ctx.stroke();
+  ctx.fillStyle='#3a2413';
+  ctx.beginPath(); ctx.moveTo(-6,46); ctx.lineTo(0,60); ctx.lineTo(6,46); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawSpiderBoss(e){
+  ctx.save();
+  ctx.translate(e.x,e.y);
+  const OUT='#150c06';
+  const legSwing=Math.sin(e.legPhase)*10;
+  ctx.strokeStyle=OUT; ctx.lineWidth=5; ctx.lineCap='round';
+  for(let i=0;i<4;i++){
+    const yOff=(i-1.5)*13;
+    ctx.beginPath(); ctx.moveTo(-20,yOff*0.5); ctx.lineTo(-60,yOff+legSwing*(i%2?1:-1)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(20,yOff*0.5); ctx.lineTo(60,yOff-legSwing*(i%2?1:-1)); ctx.stroke();
+  }
+  ctx.fillStyle='#2b1b12';
+  ctx.beginPath(); ctx.ellipse(0,16,36,30,0,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth=4; ctx.strokeStyle=OUT; ctx.stroke();
+  ctx.fillStyle='#d4241c';
+  ctx.beginPath(); ctx.moveTo(0,4); ctx.lineTo(8,18); ctx.lineTo(0,32); ctx.lineTo(-8,18); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#4a2e17';
+  ctx.beginPath(); ctx.ellipse(0,-20,22,18,0,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth=3.5; ctx.strokeStyle=OUT; ctx.stroke();
+  ctx.fillStyle='#fff';
+  for(let i=-1;i<=1;i++){
+    ctx.beginPath(); ctx.arc(-10+i*8,-24,3,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10-i*8,-24,3,0,Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle=OUT;
+  for(let i=-1;i<=1;i++){
+    ctx.beginPath(); ctx.arc(-10+i*8,-24,1.3,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10-i*8,-24,1.3,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBeetleBoss(e){
   ctx.save();
   ctx.translate(e.x,e.y);
   const OUT='#150c06';
@@ -957,18 +1276,28 @@ function drawBullets(){
     ctx.save();
     ctx.translate(b.x,b.y);
     ctx.rotate(Math.sin(b.rot)*0.3);
+    if(b.pierce){
+      ctx.shadowColor='#5da8ff'; ctx.shadowBlur=10;
+    }
     ctx.font = b.spicy ? '22px sans-serif' : '18px sans-serif';
     ctx.fillText('💩', 0,0);
     if(b.spicy){ ctx.font='11px sans-serif'; ctx.fillText('🌶️', 10,-10); }
     ctx.restore();
   }
   for(const b of enemyBullets){
-    ctx.fillStyle='#5a3a1e';
+    ctx.fillStyle = b.web ? '#c9b79c' : '#5a3a1e';
     ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#2b1b12'; ctx.lineWidth=1.5; ctx.stroke();
+    if(b.web){
+      ctx.strokeStyle='#efe3c4'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(b.x-5,b.y); ctx.lineTo(b.x+5,b.y);
+      ctx.moveTo(b.x,b.y-5); ctx.lineTo(b.x,b.y+5); ctx.stroke();
+    }
   }
   ctx.textAlign='left'; ctx.textBaseline='alphabetic';
 }
+
+const POWERUP_ICONS = { triple:'3️⃣', spicy:'🌶️', shield:'🍃', laser:'⚡', slow:'🐌', magnet:'🧲', heart:'❤️' };
 
 function drawPowerUps(){
   ctx.font='24px sans-serif'; ctx.textAlign='center';
@@ -979,7 +1308,7 @@ function drawPowerUps(){
     ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#2b1b12'; ctx.lineWidth=2; ctx.stroke();
     ctx.font='18px sans-serif';
-    ctx.fillText(p.type==='triple' ? '3️⃣' : '🌶️', 0, 7);
+    ctx.fillText(POWERUP_ICONS[p.type]||'❓', 0, 7);
     ctx.restore();
   }
   ctx.textAlign='left';
@@ -1014,7 +1343,7 @@ function showMenu(){
     <div class="bigpoop">💩</div>
     <h1>CAGALA</h1>
     <div class="sub">UNA PARODIA DE GALAGA</div>
-    <p class="desc">Eres una hormiguita en el picnic. Dispara caca con la boca y defiende el mantel de las moscas invasoras, la oruga gigante y su jefe, el Escarabajo Gigante.</p>
+    <p class="desc">Eres una hormiguita en el picnic. Dispara caca con la boca y defiende el mantel de las moscas invasoras, la oruga gigante y sus tres jefes: el Escarabajo Gigante, la Avispa Reina y la Araña. Junta puntos para ganar vidas extra y encadena bajas para subir tu combo.</p>
     <button class="playbtn" id="startBtn">JUGAR</button>
     <div id="controlsHint">${isTouch? 'Usa los botones para moverte y disparar' : 'Flechas / A-D para moverte · ESPACIO para disparar · E para poder especial'}</div>
   `;
@@ -1031,24 +1360,6 @@ function endGame(){
       <div class="bigpoop">💀💩</div>
       <h1 style="font-size:38px;">FIN DEL JUEGO</h1>
       <div id="scoreLine">PUNTAJE: ${String(score).padStart(6,'0')} &nbsp;·&nbsp; MUNDO ${world}-${isBossWave?'B':wave}</div>
-      <button class="playbtn" id="retryBtn">JUGAR DE NUEVO</button>
-    `;
-    overlay.classList.remove('hidden');
-    document.getElementById('retryBtn').addEventListener('click', ()=>{ resetGame(); state='playing'; overlay.classList.add('hidden'); startMusic(); showPauseBtn(); });
-  }, 900);
-}
-
-function showDemoComplete(){
-  state='demoend';
-  bgMusic.pause();
-  pauseBtnEl.classList.add('hidden');
-  setTimeout(()=>{
-    ovContent.innerHTML = `
-      <div class="bigpoop">🏆💩</div>
-      <h1 style="font-size:32px;">¡DEMO COMPLETADA!</h1>
-      <div class="sub">DERROTASTE AL ESCARABAJO GIGANTE</div>
-      <div id="scoreLine">PUNTAJE: ${String(score).padStart(6,'0')}</div>
-      <p class="desc">Gracias por jugar la demo de CAGALA. ¡Más niveles próximamente!</p>
       <button class="playbtn" id="retryBtn">JUGAR DE NUEVO</button>
     `;
     overlay.classList.remove('hidden');
