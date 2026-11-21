@@ -1,0 +1,6 @@
+# Permite que todos los buscadores rastreen el sitio
+User-agent: *
+Allow: /
+
+# Ubicación del mapa del sitio
+Sitemap: https://javierevan28.github.io/cagala-v1/sitemap.xml
