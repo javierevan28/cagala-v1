@@ -5,6 +5,7 @@
     --brown-dark:#4a2e17;
     --gold:#f4c430;
     --red-life:#e0483e;
+    --focus-ring: 0 0 0 3px var(--gold);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
   html,body{
@@ -12,6 +13,56 @@
     background:#1b120a;
     font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif;
     touch-action:none;
+  }
+
+  /* ===== ACCESIBILIDAD ===== */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    #rotateMsg .icon { animation: none; }
+  }
+
+  @media (prefers-contrast: high) {
+    :root {
+      --cream: #ffffff;
+      --ink: #000000;
+      --brown: #333333;
+      --brown-dark: #000000;
+      --gold: #ffff00;
+      --red-life: #ff0000;
+    }
+    .tbtn { border-width: 4px; }
+    button.playbtn { border-width: 5px; }
+    canvas { border: 3px solid #000; }
+  }
+
+  /* Focus visible para navegación por teclado */
+  .tbtn:focus-visible,
+  button.playbtn:focus-visible,
+  #pauseBtn:focus-visible,
+  #fsBtn:focus-visible,
+  #startBtn:focus-visible,
+  #retryBtn:focus-visible,
+  #resumeBtn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    z-index: 100;
+  }
+
+  /* Ocultar elemento solo visualmente pero accesible para screen readers */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
   #wrap{
     position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;
@@ -32,24 +83,55 @@
     align-items:center;
     justify-content:center;
     gap:18px;
-    width:78px;
-    flex:0 0 78px;
+    width:88px;
+    flex:0 0 88px;
     z-index:5;
+    padding: 12px 0;
   }
   #wrap.touch-controls .sidePanel{ display:flex; }
   .tbtn{
     pointer-events:all;
-    width:62px;height:62px;border-radius:50%;
-    background:rgba(255,246,232,.85);
+    width:72px;height:72px;border-radius:50%;
+    background:rgba(255,246,232,.9);
     border:3px solid var(--brown-dark);
     display:flex;align-items:center;justify-content:center;
-    font-size:24px;color:var(--ink);
-    box-shadow:0 4px 0 rgba(0,0,0,.3);
+    font-size:28px;color:var(--ink);
+    box-shadow:0 5px 0 rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.2) inset;
     font-weight:bold;
+    transition: transform 0.05s, box-shadow 0.05s, background 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
-  .tbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3);}
-  #shootBtn{width:74px;height:74px;background:rgba(224,72,62,.9);color:#fff;font-size:28px;}
-  #ultBtn{width:56px;height:56px;background:rgba(139,90,43,.9);color:#fff;font-size:18px;}
+  .tbtn:active,
+  .tbtn.touch-active {
+    transform:translateY(4px) scale(0.96);
+    box-shadow:0 1px 0 rgba(0,0,0,.3), 0 0 0 1px rgba(255,255,255,.2) inset;
+    background:rgba(255,246,232,1);
+  }
+  #shootBtn{
+    width:88px;height:88px;
+    background:linear-gradient(180deg, rgba(224,72,62,.95), rgba(180,50,40,.95));
+    color:#fff;font-size:34px;
+    box-shadow:0 6px 0 rgba(140,30,20,.5), 0 0 0 1px rgba(255,255,255,.15) inset;
+  }
+  #shootBtn:active,
+  #shootBtn.touch-active {
+    background:linear-gradient(180deg, rgba(224,72,62,1), rgba(180,50,40,1));
+    transform:translateY(5px) scale(0.95);
+    box-shadow:0 2px 0 rgba(140,30,20,.5), 0 0 0 1px rgba(255,255,255,.15) inset;
+  }
+  #ultBtn{
+    width:64px;height:64px;
+    background:linear-gradient(180deg, rgba(139,90,43,.95), rgba(90,60,25,.95));
+    color:#fff;font-size:22px;
+    box-shadow:0 5px 0 rgba(70,45,15,.5), 0 0 0 1px rgba(255,255,255,.15) inset;
+  }
+  #ultBtn:active,
+  #ultBtn.touch-active {
+    background:linear-gradient(180deg, rgba(139,90,43,1), rgba(90,60,25,1));
+    transform:translateY(4px) scale(0.96);
+    box-shadow:0 1px 0 rgba(70,45,15,.5), 0 0 0 1px rgba(255,255,255,.15) inset;
+  }
 
   #overlay{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -101,16 +183,112 @@
   #fsBtn:active{transform:translateY(2px); opacity:1;}
   #fsBtn.hidden{display:none;}
 
+  #settingsBtn{
+    position:absolute; top:10px; right:10px;
+    width:34px;height:34px;border-radius:50%;
+    background:rgba(255,246,232,.55); border:2px solid rgba(74,46,23,.7);
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;color:var(--ink); cursor:pointer; z-index:6;
+    opacity:0.75;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #settingsBtn:active{transform:translateY(2px); opacity:1;}
+  #settingsBtn.hidden{display:none;}
+
+  /* ===== MENÚ DE AJUSTES ===== */
+  #settingsOverlay{
+    position:fixed; inset:0; z-index:1000;
+    background:rgba(20,12,6,.98);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--cream); padding:20px; gap:16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #settingsOverlay.hidden{display:none;}
+  #settingsOverlay h2{
+    margin:0; color:var(--gold); font-size:28px;
+    -webkit-text-stroke:2px var(--brown-dark);
+    text-shadow:2px 2px 0 var(--brown-dark);
+  }
+  .settings-section{
+    width:100%; max-width:90vw; max-height: 80vh;
+    background:rgba(255,246,232,.1); border:2px solid var(--brown-dark);
+    border-radius:16px; padding:16px;
+    overflow-y: auto;
+  }
+  .settings-section h3{margin:0 0 12px; color:var(--gold); font-size:15px; border-bottom:1px solid rgba(244,196,48,.3); padding-bottom:6px;}
+  .setting-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0; flex-wrap: wrap;}
+  .setting-row label{font-size:13px; color:#e8d9c5; flex:1; min-width: 120px;}
+  .setting-control{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+  .slider{width:120px; height:6px; -webkit-appearance:none; appearance:none; background:#3a2413; border-radius:3px; outline:none; cursor:pointer;}
+  .slider::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--gold); border:2px solid var(--brown-dark); cursor:pointer; box-shadow:0 2px 4px rgba(0,0,0,.3);}
+  .slider::-moz-range-thumb{width:18px; height:18px; border-radius:50%; background:var(--gold); border:2px solid var(--brown-dark); cursor:pointer;}
+  .toggle{position:relative; width:52px; height:28px; background:#3a2413; border-radius:14px; border:2px solid var(--brown-dark); cursor:pointer;}
+  .toggle::after{content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; background:var(--cream); border-radius:50%; transition:left .15s; box-shadow:0 2px 4px rgba(0,0,0,.3);}
+  .toggle.on::after{left:26px; background:var(--gold);}
+  .toggle.on{background:#4a7c2e;}
+  .select{padding:8px 12px; border-radius:8px; border:2px solid var(--brown-dark); background:rgba(255,246,232,.9); color:var(--ink); font-family:inherit; font-size:14px; cursor:pointer; min-width:140px;}
+  .stat-row{display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(244,196,48,.15);}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-label{color:#c9b79c; font-size:13px;}
+  .stat-value{color:var(--gold); font-weight:bold; font-size:13px;}
+  .settings-close{margin-top:8px; width:100%; padding:12px; font-size:16px;}
+
   #rotateMsg{
     display:none;
     position:fixed;inset:0;z-index:999;
     background:#1b120a;color:var(--cream);
     flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:20px;
+    gap: 16px;
   }
-  #rotateMsg .icon{font-size:54px;margin-bottom:14px;animation:rot 1.6s ease-in-out infinite;}
-  #rotateMsg h2{color:var(--gold);margin:0 0 8px;font-size:21px;letter-spacing:1px;}
+  #rotateMsg .icon{font-size:54px;margin-bottom:4px;animation:rot 1.6s ease-in-out infinite;}
+  #rotateMsg h2{color:var(--gold);margin:0 0 4px;font-size:21px;letter-spacing:1px;}
   #rotateMsg p{margin:0;font-size:14px;color:#e8d9c5;max-width:280px;}
+  .rotate-hint{color:var(--gold);opacity:0.8;}
+  .rotate-hint svg{display:block;}
   @keyframes rot{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-90deg);}}
+  @keyframes rotateHint{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.85;transform:scale(1.02);}}
   #rotateMsg.force-show{display:flex;}
   #wrap.force-hide{display:none;}
+
+
+  /* ===== SEO: texto para buscadores y lectores de pantalla =====
+     Está en el HTML (Google lo lee) pero no se ve en pantalla.
+     Es el mismo contenido que describe el juego, no texto engañoso. */
+  .seo-info{
+    position:absolute;
+    width:1px;height:1px;
+    padding:0;margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+
+  /* ===== Estilos que antes estaban inline en el JS (ahora en CSS externo) ===== */
+  /* Título más chico en pantallas de pausa y fin de juego */
+  #overlay h1.ov-title-sm{font-size:38px;}
+  /* Puntaje mostrado en la pausa */
+  .pause-score{margin:12px 0;font-size:14px;color:var(--gold);}
+  /* Botón secundario "Menú principal" */
+  button.playbtn.menu-btn{
+    margin-top:10px;
+    background:var(--brown);
+    border-color:var(--brown-dark);
+    box-shadow:0 6px 0 var(--brown-dark);
+  }
+  /* Récord en el menú principal */
+  .highscore-display{color:var(--gold);font-size:16px;margin:8px 0;font-weight:bold;}
+  /* Aviso de nuevo récord (con animación pulse ya definida arriba) */
+  .new-highscore{
+    color:var(--gold);font-size:18px;margin:12px 0;font-weight:bold;
+    animation:pulse 1s ease-in-out infinite;
+  }
+  /* Récord normal en la pantalla de fin de juego */
+  .highscore-line{color:var(--cream);font-size:14px;margin:8px 0;}
+
+  /* Animación del ícono SVG de "gira tu dispositivo" (antes inline en el HTML) */
+  .rotate-hint-svg{animation:rotateHint 2s ease-in-out infinite;}
+  @media (prefers-reduced-motion: reduce){ .rotate-hint-svg{animation:none;} }

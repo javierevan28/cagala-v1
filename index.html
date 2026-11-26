@@ -6,7 +6,7 @@
 
 <!-- Título y descripción: es lo que Google muestra en los resultados -->
 <title>C💩gala (Cagala) - Juego gratis online de la hormiga que dispara popó | Parodia de Galaga</title>
-<meta name="description" content="Juega C💩gala (Cagala) gratis: juego arcade online tipo Galaga en español. Controla una hormiga, dispara popó, esquiva enemigos y consigue la mejor puntuación. Sin descargas, para celular y computadora.">
+<meta name="description" content="Juega C💩gala (Cagala) gratis: juego arcade online tipo Galaga en español. Controla una hormiga, dispara popó, vence jefes como la iguana y el banco de sardinas, y consigue la mejor puntuación. Sin descargas, para celular y computadora.">
 <meta name="keywords" content="cagala, c💩gala, cagala juego, cagala game, evan arellano, juego de hormiga, hormiga que dispara popó, parodia de galaga, juego tipo galaga, juego arcade gratis, juego arcade online, juego html5, juego para celular, juego de naves en español">
 <meta name="author" content="Evan Arellano">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -39,7 +39,7 @@
   "@type": "VideoGame",
   "name": "C💩gala",
   "alternateName": ["Cagala", "CAGALA", "Cagala juego", "Cagala game"],
-  "description": "Juego arcade gratis online, parodia de Galaga, donde controlas una hormiga que dispara popó, esquivas enemigos y consigues la mejor puntuación.",
+  "description": "Juego arcade gratis online, parodia de Galaga, donde controlas una hormiga que dispara popó, esquivas enemigos, derrotas jefes y consigues la mejor puntuación.",
   "url": "https://javierevan28.github.io/cagala-v1/",
   "inLanguage": "es",
   "genre": ["Arcade", "Shoot 'em up"],
@@ -47,6 +47,7 @@
   "applicationCategory": "Game",
   "operatingSystem": "Web",
   "playMode": "SinglePlayer",
+  "isAccessibleForFree": true,
   "author": { "@type": "Person", "name": "Evan Arellano" },
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MXN" }
 }
@@ -61,38 +62,117 @@
   <p>C💩gala es una parodia de Galaga hecha en HTML5: controla a una hormiga, dispara popó y consigue la mayor puntuación. Activa JavaScript para jugar.</p>
 </noscript>
 
-<!-- Texto descriptivo para buscadores y lectores de pantalla (oculto visualmente con CSS externo) -->
+<!-- Texto descriptivo para buscadores y lectores de pantalla (oculto visualmente con .seo-info en styles.css) -->
 <article class="seo-info">
   <h1>C💩gala: juego arcade gratis de la hormiga que dispara popó</h1>
-  <p>C💩gala es un juego online gratuito en español, inspirado en el clásico Galaga. Controlas a una hormiga que dispara popó contra los enemigos, esquivas ataques y compites por la mejor puntuación.</p>
+  <p>C💩gala es un juego online gratuito en español, inspirado en el clásico Galaga. Controlas a una hormiga que dispara popó contra los enemigos, esquivas ataques, derrotas jefes y compites por la mejor puntuación.</p>
   <h2>Cómo jugar C💩gala</h2>
   <p>En computadora usa el teclado para moverte y disparar. En celular gira el dispositivo en horizontal y usa los botones táctiles: flechas para moverte, el botón de popó para disparar y el botón de explosión para el ataque especial.</p>
   <h2>Características</h2>
   <ul>
     <li>Juego arcade tipo Galaga, gratis y sin descargas</li>
     <li>Funciona en celular, tablet y computadora</li>
-    <li>Música y efectos de sonido</li>
-    <li>Ataque especial y puntuación para superar tu récord</li>
+    <li>Cinco jefes: escarabajo gigante, avispa reina, araña, iguana monumental y banco de sardinas</li>
+    <li>Power-ups: escudo, láser, imán, congelar enemigos y más</li>
+    <li>Tres niveles de dificultad, música y efectos de sonido</li>
+    <li>Ataque especial y puntuación máxima guardada para superar tu récord</li>
   </ul>
 </article>
 
+<!-- Anunciador para lectores de pantalla (usa la clase sr-only, sin estilos inline) -->
+<div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
 <div id="rotateMsg">
-  <div class="icon">📱</div>
+  <div class="icon" aria-hidden="true">📱</div>
   <h2>GIRA TU DISPOSITIVO</h2>
   <p>C💩gala se juega en horizontal. Rota tu teléfono para empezar la partida.</p>
+  <div class="rotate-hint" aria-hidden="true">
+    <svg class="rotate-hint-svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M23 4v6h-6"/>
+      <path d="M1 20v-6h6"/>
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Overlay de ajustes -->
+<div id="settingsOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">AJUSTES</h2>
+
+  <div class="settings-section" aria-label="Audio">
+    <h3>🔊 Audio</h3>
+    <div class="setting-row">
+      <label for="musicVolume">Volumen Música</label>
+      <div class="setting-control">
+        <input type="range" id="musicVolume" class="slider" min="0" max="100" value="70" aria-label="Volumen de la música">
+        <span id="musicVolumeVal" aria-hidden="true">70%</span>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label for="sfxVolume">Volumen Efectos</label>
+      <div class="setting-control">
+        <input type="range" id="sfxVolume" class="slider" min="0" max="100" value="80" aria-label="Volumen de los efectos de sonido">
+        <span id="sfxVolumeVal" aria-hidden="true">80%</span>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label for="muteToggle">Silenciar Todo</label>
+      <div class="setting-control">
+        <div id="muteToggle" class="toggle" role="switch" aria-checked="false" tabindex="0" aria-label="Silenciar todo el audio"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section" aria-label="Juego">
+    <h3>🎮 Juego</h3>
+    <div class="setting-row">
+      <label for="difficultySelect">Dificultad</label>
+      <div class="setting-control">
+        <select id="difficultySelect" class="select" aria-label="Seleccionar dificultad">
+          <option value="easy">Fácil</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Difícil</option>
+        </select>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label for="vibrationToggle">Vibración (Móvil)</label>
+      <div class="setting-control">
+        <div id="vibrationToggle" class="toggle on" role="switch" aria-checked="true" tabindex="0" aria-label="Activar vibración en móvil"></div>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label for="autoFireToggle">Disparo Automático</label>
+      <div class="setting-control">
+        <div id="autoFireToggle" class="toggle" role="switch" aria-checked="false" tabindex="0" aria-label="Disparo automático al tocar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section" aria-label="Estadísticas">
+    <h3>📊 Estadísticas</h3>
+    <div class="stat-row"><span class="stat-label">Partidas jugadas</span><span class="stat-value" id="statGames">0</span></div>
+    <div class="stat-row"><span class="stat-label">Enemigos eliminados</span><span class="stat-value" id="statKills">0</span></div>
+    <div class="stat-row"><span class="stat-label">Jefes derrotados</span><span class="stat-value" id="statBosses">0</span></div>
+    <div class="stat-row"><span class="stat-label">Puntuación máxima</span><span class="stat-value" id="statHighScore">0</span></div>
+    <div class="stat-row"><span class="stat-label">Mundo máximo alcanzado</span><span class="stat-value" id="statMaxWorld">1</span></div>
+  </div>
+
+  <button class="playbtn settings-close" id="settingsCloseBtn">CERRAR</button>
 </div>
 
 <div id="wrap">
-  <audio id="bgMusic" src="Cagala.mp3" loop preload="auto"></audio>
+  <!-- preload="metadata": no descarga todo el mp3 al abrir la página (carga más rápido, mejor para Google) -->
+  <audio id="bgMusic" src="Cagala.mp3" loop preload="metadata"></audio>
 
   <!-- panel de movimiento: vive en el margen izquierdo, fuera del canvas -->
-  <div id="sideLeft" class="sidePanel">
-    <div class="tbtn" id="btnLeft">◀</div>
-    <div class="tbtn" id="btnRight">▶</div>
+  <div id="sideLeft" class="sidePanel" role="group" aria-label="Controles de movimiento">
+    <div class="tbtn" id="btnLeft" aria-label="Mover a la izquierda" role="button" tabindex="0">◀</div>
+    <div class="tbtn" id="btnRight" aria-label="Mover a la derecha" role="button" tabindex="0">▶</div>
   </div>
 
   <div id="stage">
-    <canvas id="game" width="960" height="540"></canvas>
+    <canvas id="game" width="960" height="540" aria-label="Área de juego de C💩gala"></canvas>
 
     <div id="overlay">
       <div id="ovContent"></div>
@@ -100,12 +180,13 @@
 
     <div id="pauseBtn" class="hidden">⏸</div>
     <div id="fsBtn" class="hidden">⛶</div>
+    <div id="settingsBtn" aria-label="Ajustes" role="button" tabindex="0">⚙</div>
   </div>
 
   <!-- panel de ataque: vive en el margen derecho, fuera del canvas -->
-  <div id="sideRight" class="sidePanel">
-    <div class="tbtn" id="ultBtn">💥</div>
-    <div class="tbtn" id="shootBtn">💩</div>
+  <div id="sideRight" class="sidePanel" role="group" aria-label="Controles de ataque">
+    <div class="tbtn" id="ultBtn" aria-label="Poder especial: Mierda gigante" role="button" tabindex="0">💥</div>
+    <div class="tbtn" id="shootBtn" aria-label="Disparar" role="button" tabindex="0">💩</div>
   </div>
 </div>
 
